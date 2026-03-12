@@ -3,6 +3,7 @@ module github.com/aoaostar/mooc
 go 1.17
 
 require (
+	github.com/codingconcepts/tessgo/v2 v2.0.0
 	github.com/go-resty/resty/v2 v2.7.0
 	github.com/sirupsen/logrus v1.9.0
 	gopkg.in/natefinch/lumberjack.v2 v2.0.0
