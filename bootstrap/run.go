@@ -22,6 +22,7 @@ func Run() {
 	}
 
 	go InitWeb()
+	go InitWebConfig() // 新增：配置管理界面
 
 	for _, user := range config.Conf.Users {
 		send(user)

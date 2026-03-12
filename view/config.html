@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>慕课助手 - 配置管理</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            padding: 30px;
+        }
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+        .subtitle {
+            color: #666;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .section {
+            margin-bottom: 30px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+        .section-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            color: #555;
+            font-weight: 500;
+        }
+        input, select {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+        input:focus, select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        .user-card {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            border: 1px solid #e0e0e0;
+            position: relative;
+        }
+        .user-card .delete-btn {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: #ff4757;
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+        .btn-primary:hover {
+            background: #5568d3;
+        }
+        .btn-success {
+            background: #2ed573;
+            color: white;
+            width: 100%;
+            font-size: 16px;
+            padding: 15px;
+        }
+        .btn-success:hover {
+            background: #26c966;
+        }
+        .btn-secondary {
+            background: #f1f2f6;
+            color: #333;
+        }
+        .btn-secondary:hover {
+            background: #dfe4ea;
+        }
+        .alert {
+            padding: 12px 15px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            display: none;
+        }
+        .alert-success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .alert-error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        .help-text {
+            font-size: 12px;
+            color: #888;
+            margin-top: 5px;
+        }
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+        @media (max-width: 600px) {
+            .grid-2 { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎓 慕课助手配置管理</h1>
+        <p class="subtitle">可视化编辑配置文件，无需手动修改 JSON</p>
+
+        <div id="alert" class="alert"></div>
+
+        <form id="configForm">
+            <!-- 全局设置 -->
+            <div class="section">
+                <div class="section-title">⚙️ 全局设置</div>
+                <div class="grid-2">
+                    <div class="form-group">
+                        <label for="server">服务器地址</label>
+                        <input type="text" id="server" name="server" value=":10086" placeholder="例如：:10086">
+                        <div class="help-text">Web 界面访问地址，默认 :10086</div>
+                    </div>
+                    <div class="form-group">
+                        <label for="limit">并发数量</label>
+                        <input type="number" id="limit" name="limit" value="99" min="1" max="999">
+                        <div class="help-text">同时处理的课程数量，建议 3-99</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 用户账户 -->
+            <div class="section">
+                <div class="section-title">
+                    👥 用户账户
+                    <button type="button" class="btn btn-secondary" onclick="addUser()" style="margin-left: auto; padding: 5px 12px; font-size: 13px;">+ 添加账户</button>
+                </div>
+                <div id="usersContainer"></div>
+            </div>
+
+            <!-- 操作按钮 -->
+            <div class="form-group">
+                <button type="submit" class="btn btn-success">💾 保存配置</button>
+            </div>
+        </form>
+    </div>
+
+    <script>
+        let configData = null;
+
+        // 加载配置
+        async function loadConfig() {
+            try {
+                const response = await fetch('/api/config');
+                const result = await response.json();
+                if (result.success) {
+                    configData = result.data;
+                    renderForm();
+                }
+            } catch (error) {
+                showAlert('加载配置失败：' + error.message, 'error');
+            }
+        }
+
+        // 渲染表单
+        function renderForm() {
+            document.getElementById('server').value = configData.global.server || ':10086';
+            document.getElementById('limit').value = configData.global.limit || 99;
+
+            const container = document.getElementById('usersContainer');
+            container.innerHTML = '';
+
+            if (configData.users && configData.users.length > 0) {
+                configData.users.forEach((user, index) => {
+                    container.appendChild(createUserCard(user, index));
+                });
+            } else {
+                addUser(); // 默认添加一个
+            }
+        }
+
+        // 创建用户卡片
+        function createUserCard(user, index) {
+            const div = document.createElement('div');
+            div.className = 'user-card';
+            div.innerHTML = `
+                <button type="button" class="delete-btn" onclick="removeUser(${index})">删除</button>
+                <div class="grid-2">
+                    <div class="form-group">
+                        <label>平台域名 (base_url)</label>
+                        <input type="text" name="users[${index}][base_url]" value="${user.base_url || 'https://mooc.yinghuaonline.com'}" placeholder="https://mooc.yinghuaonline.com">
+                    </div>
+                    <div class="form-group">
+                        <label>学校 ID (school_id)</label>
+                        <input type="number" name="users[${index}][school_id]" value="${user.school_id || 0}" placeholder="0">
+                    </div>
+                </div>
+                <div class="grid-2">
+                    <div class="form-group">
+                        <label>用户名</label>
+                        <input type="text" name="users[${index}][username]" value="${user.username || ''}" placeholder="你的账号">
+                    </div>
+                    <div class="form-group">
+                        <label>密码</label>
+                        <input type="text" name="users[${index}][password]" value="${user.password || ''}" placeholder="你的密码">
+                    </div>
+                </div>
+            `;
+            return div;
+        }
+
+        // 添加用户
+        function addUser() {
+            const container = document.getElementById('usersContainer');
+            const index = container.children.length;
+            container.appendChild(createUserCard({}, index));
+        }
+
+        // 删除用户
+        function removeUser(index) {
+            const container = document.getElementById('usersContainer');
+            container.removeChild(container.children[index]);
+            // 重新编号
+            Array.from(container.children).forEach((card, i) => {
+                card.querySelectorAll('input').forEach(input => {
+                    input.name = input.name.replace(/users\[\d+\]/, `users[${i}]`);
+                });
+            });
+        }
+
+        // 保存配置
+        document.getElementById('configForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const formData = new FormData(e.target);
+            const users = [];
+            let currentIndex = 0;
+
+            // 收集用户数据
+            formData.forEach((value, key) => {
+                const match = key.match(/users\[(\d+)\]\[(\w+)\]/);
+                if (match) {
+                    const [, index, field] = match;
+                    const idx = parseInt(index);
+                    if (!users[idx]) users[idx] = {};
+                    users[idx][field] = field === 'school_id' ? parseInt(value) : value;
+                }
+            });
+
+            const payload = {
+                server: formData.get('server'),
+                limit: parseInt(formData.get('limit')),
+                users: users.filter(u => u.username && u.password)
+            };
+
+            try {
+                const response = await fetch('/api/config', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const result = await response.json();
+                if (result.success) {
+                    showAlert('✅ 配置已保存成功！', 'success');
+                } else {
+                    showAlert('❌ ' + result.message, 'error');
+                }
+            } catch (error) {
+                showAlert('保存失败：' + error.message, 'error');
+            }
+        });
+
+        // 显示提示
+        function showAlert(message, type) {
+            const alert = document.getElementById('alert');
+            alert.textContent = message;
+            alert.className = `alert alert-${type}`;
+            alert.style.display = 'block';
+            setTimeout(() => { alert.style.display = 'none'; }, 5000);
+        }
+
+        // 初始化
+        loadConfig();
+    </script>
+</body>
+</html>
